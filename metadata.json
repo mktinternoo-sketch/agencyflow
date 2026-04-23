@@ -1,0 +1,7 @@
+{
+  "name": "FLOWAPP",
+  "description": "Production OS para agências criativas e designers.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
