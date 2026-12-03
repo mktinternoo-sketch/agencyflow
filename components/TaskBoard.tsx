@@ -71,10 +71,11 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
 
   const columns: Status[] = ['To Do', 'In Progress', 'Review', 'Done'];
 
+  const clientMap = useMemo(() => new Map(clients.map(c => [c.id, c.name])), [clients]);
+
   const filteredTasks = useMemo(() => {
     return tasks.filter((task) => {
-      const clientName =
-        clients.find((client) => client.id === task.clientId)?.name || '';
+      const clientName = clientMap.get(task.clientId) || '';
 
       const searchBase = normalizeText(filters.search);
 
@@ -110,7 +111,7 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
         matchTag
       );
     });
-  }, [tasks, filters, clients]);
+  }, [tasks, filters, clientMap]);
 
   const handleOpenModal = (task?: Task, status?: Status) => {
     if (task) {
@@ -383,7 +384,7 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
 
                         <div className="flex items-center justify-between pt-4 border-t border-gray-50 dark:border-notion-darkBorder">
                           <span className="text-[10px] font-black text-brand uppercase tracking-tighter">
-                            {clients.find((c) => c.id === task.clientId)?.name || 'Geral'}
+                            {clientMap.get(task.clientId) || 'Geral'}
                           </span>
 
                           <div className="w-6 h-6 rounded-lg bg-gray-100 dark:bg-black/40 flex items-center justify-center text-[10px] font-black text-gray-400">

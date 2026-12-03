@@ -22,55 +22,74 @@ const normalizeText = (value?: string) => {
 const Dashboard: React.FC<DashboardProps> = ({ tasks, members, darkMode }) => {
   const today = new Date().toISOString().split('T')[0];
 
-  const stats = useMemo(() => {
-    const inProgress = tasks.filter(t => t.status !== 'Done').length;
-    const completedMonth = tasks.filter(t => t.status === 'Done').length;
-    const overdue = tasks.filter(t => t.status !== 'Done' && t.dueDate < today).length;
+  const { stats, chartData } = useMemo(() => {
+    let inProgress = 0, done = 0, overdue = 0;
+    let toDo = 0, inProg = 0, review = 0;
+
+    for (const t of tasks) {
+      if (t.status === 'Done') {
+        done++;
+      } else {
+        inProgress++;
+        if (t.dueDate < today) overdue++;
+      }
+      if (t.status === 'To Do') toDo++;
+      else if (t.status === 'In Progress') inProg++;
+      else if (t.status === 'Review') review++;
+    }
+
     const delayRate = tasks.length > 0 ? Math.round((overdue / tasks.length) * 100) : 0;
 
-    return [
-      { label: 'Fluxo Ativo', value: inProgress, change: 'Tarefas', icon: ICONS.Clock, color: 'text-brand', bg: 'bg-brand/10' },
-      { label: 'Taxa de Entrega', value: completedMonth, change: 'Finalizadas', icon: ICONS.Tasks, color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
-      { label: 'Alerta Atraso', value: `${delayRate}%`, change: 'Crítico', icon: ICONS.Calendar, color: 'text-red-400', bg: 'bg-red-400/10' },
-      { label: 'Carga Workspace', value: tasks.length, change: 'Total', icon: ICONS.Hash, color: 'text-gray-400', bg: 'bg-gray-400/10' },
-    ];
+    return {
+      stats: [
+        { label: 'Fluxo Ativo', value: inProgress, change: 'Tarefas', icon: ICONS.Clock, color: 'text-brand', bg: 'bg-brand/10' },
+        { label: 'Taxa de Entrega', value: done, change: 'Finalizadas', icon: ICONS.Tasks, color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
+        { label: 'Alerta Atraso', value: `${delayRate}%`, change: 'Crítico', icon: ICONS.Calendar, color: 'text-red-400', bg: 'bg-red-400/10' },
+        { label: 'Carga Workspace', value: tasks.length, change: 'Total', icon: ICONS.Hash, color: 'text-gray-400', bg: 'bg-gray-400/10' },
+      ],
+      chartData: [
+        { name: 'Backlog', value: toDo },
+        { name: 'Produção', value: inProg },
+        { name: 'Review', value: review },
+        { name: 'Done', value: done },
+      ],
+    };
   }, [tasks, today]);
 
 const leaderboard = useMemo(() => {
   return members
     .map((member) => {
       const memberName = normalizeText(member.name);
+      let delivered = 0, open = 0, delayed = 0;
 
-      const userTasks = tasks.filter(
-        (t) => normalizeText(t.assignee) === memberName
-      );
-
-      const delivered = userTasks.filter((t) => t.status === 'Done').length;
-      const open = userTasks.filter((t) => t.status !== 'Done').length;
-      const delayed = userTasks.filter(
-        (t) => t.status !== 'Done' && t.dueDate < today
-      ).length;
-
-      const score = delivered * 20 + open * 5 - delayed * 30;
+      for (const t of tasks) {
+        if (normalizeText(t.assignee) !== memberName) continue;
+        if (t.status === 'Done') {
+          delivered++;
+        } else {
+          open++;
+          if (t.dueDate < today) delayed++;
+        }
+      }
 
       return {
         ...member,
         delivered,
         open,
         delayed,
-        score: Math.max(0, score),
+        score: Math.max(0, delivered * 20 + open * 5 - delayed * 30),
       };
     })
     .sort((a, b) => b.score - a.score);
 }, [tasks, members, today]);
 
 
-  const chartData = [
-    { name: 'Backlog', value: tasks.filter(t => t.status === 'To Do').length },
-    { name: 'Produção', value: tasks.filter(t => t.status === 'In Progress').length },
-    { name: 'Review', value: tasks.filter(t => t.status === 'Review').length },
-    { name: 'Done', value: tasks.filter(t => t.status === 'Done').length },
-  ];
+  const deadlineTasks = useMemo(() =>
+    tasks
+      .filter(t => t.status !== 'Done')
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+      .slice(0, 4),
+  [tasks]);
 
   return (
     <div className="flex-1 bg-white dark:bg-notion-dark h-full overflow-y-auto p-12 transition-colors duration-500">
@@ -137,7 +156,7 @@ const leaderboard = useMemo(() => {
             Deadlines Críticos
           </h2>
           <div className="space-y-4 flex-1">
-            {tasks.filter(t => t.status !== 'Done').sort((a,b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 4).map((task, idx) => (
+            {deadlineTasks.map((task, idx) => (
               <div key={idx} className="flex items-center gap-4 p-4 rounded-2xl bg-gray-50 dark:bg-black/20 border border-transparent hover:border-brand/20 transition-all group">
                 <div className={`w-1.5 h-10 rounded-full ${task.priority === 'High' ? 'bg-red-500' : 'bg-brand'}`} />
                 <div className="flex-1 min-w-0">

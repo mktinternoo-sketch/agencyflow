@@ -263,16 +263,10 @@ const App: React.FC = () => {
           birthDate: (profileRow?.birth_date as string) || undefined,
         };
 
-        console.time('workspaceLoad');
-
         const [dbClients, dbTasks] = await Promise.all([
           db.fetchClients(wid),
           db.fetchTasks(wid),
         ]);
-
-        console.timeEnd('workspaceLoad');
-        console.log('clients:', dbClients);
-        console.log('tasks:', dbTasks);
 
         const safeClients = Array.isArray(dbClients) ? dbClients : [];
         const safeTasks = Array.isArray(dbTasks) ? dbTasks : [];
